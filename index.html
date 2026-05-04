@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aliança Psicológica</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f9ff; color:#003366; }
+    header { background:#0066cc; color:white; text-align:center; padding:1rem; }
+    nav { display:flex; justify-content:space-around; background:#e6f0ff; padding:0.5rem; }
+    nav button { background:#0066cc; color:white; border:none; padding:0.7rem 1rem; border-radius:5px; cursor:pointer; }
+    section { display:none; padding:1rem; }
+    section.active { display:block; }
+    .card { background:white; border-radius:8px; padding:1rem; margin:1rem 0; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+    input, select, textarea { width:100%; padding:0.5rem; margin:0.5rem 0; border:1px solid #ccc; border-radius:5px; }
+    button.action { background:#0066cc; color:white; border:none; padding:0.7rem; border-radius:5px; width:100%; margin-top:0.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Aliança Psicológica</h1>
+    <p>Atendimento psicológico online</p>
+  </header>
+
+  <nav>
+    <button onclick="showSection('paciente')">Paciente</button>
+    <button onclick="showSection('psicologo')">Psicólogo</button>
+  </nav>
+
+  <!-- Paciente -->
+  <section id="paciente" class="active">
+    <h2>Área do Paciente</h2>
+    <div class="card">
+      <h3>Cadastro</h3>
+      <input id="pNome" type="text" placeholder="Nome">
+      <input id="pEmail" type="email" placeholder="Email">
+      <input id="pTel" type="tel" placeholder="Telefone">
+      <button class="action" onclick="cadastrarPaciente()">Cadastrar</button>
+    </div>
+
+    <div class="card">
+      <h3>Agendar Consulta</h3>
+      <select id="pPsicologo">
+        <option>Selecione Psicólogo</option>
+        <option>Dr. Silva - Clínica Geral</option>
+        <option>Dra. Costa - Terapia Cognitiva</option>
+      </select>
+      <input id="pData" type="date">
+      <input id="pHora" type="time">
+      <button class="action" onclick="agendarConsulta()">Agendar</button>
+    </div>
+
+    <div class="card">
+      <h3>Próximas Consultas</h3>
+      <ul id="listaConsultas"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Histórico</h3>
+      <ul id="historicoConsultas"></ul>
+    </div>
+  </section>
+
+  <!-- Psicólogo -->
+  <section id="psicologo">
+    <h2>Área do Psicólogo</h2>
+    <div class="card">
+      <h3>Lista de Pacientes</h3>
+      <ul id="listaPacientes"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Agenda Diária</h3>
+      <ul id="agendaDiaria"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Notas de Sessão</h3>
+      <textarea id="notaSessao" placeholder="Observações"></textarea>
+      <button class="action" onclick="salvarNota()">Salvar Nota</button>
+    </div>
+
+    <div class="card">
+      <h3>Status da Consulta</h3>
+      <select id="statusConsulta">
+        <option>Agendada</option>
+        <option>Concluída</option>
+        <option>Cancelada</option>
+      </select>
+      <button class="action" onclick="atualizarStatus()">Atualizar</button>
+    </div>
+  </section>
+
+  <script>
+    function showSection(id) {
+      document.querySelectorAll("section").forEach(sec => sec.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      atualizarListas();
+    }
+
+    function cadastrarPaciente() {
+      let pacientes = JSON.parse(localStorage.getItem("pacientes")) || [];
+      pacientes.push({
+        nome: document.getElementById("pNome").value,
+        email: document.getElementById("pEmail").value,
+        tel: document.getElementById("pTel").value
+      });
+      localStorage.setItem("pacientes", JSON.stringify(pacientes));
+      alert("Paciente cadastrado!");
+      atualizarListas();
+    }
+
+    function agendarConsulta() {
+      let consultas = JSON.parse(localStorage.getItem("consultas")) || [];
+      consultas.push({
+        psicologo: document.getElementById("pPsicologo").value,
+        data: document.getElementById("pData").value,
+        hora: document.getElementById("pHora").value,
+        status: "Agendada"
+      });
+      localStorage.setItem("consultas", JSON.stringify(consultas));
+      alert("Consulta agendada!");
+      atualizarListas();
+    }
+
+    function salvarNota() {
+      let notas = JSON.parse(localStorage.getItem("notas")) || [];
+      notas.push({
+        observacao: document.getElementById("notaSessao").value,
+        data: new Date().toLocaleDateString()
+      });
+      localStorage.setItem("notas", JSON.stringify(notas));
+      alert("Nota salva!");
+    }
+
+    function atualizarStatus() {
+      let consultas = JSON.parse(localStorage.getItem("consultas")) || [];
+      if (consultas.length > 0) {
+        consultas[consultas.length-1].status = document.getElementById("statusConsulta").value;
+        localStorage.setItem("consultas", JSON.stringify(consultas));
+        alert("Status atualizado!");
+        atualizarListas();
+      }
+    }
+
+    function atualizarListas() {
+      let pacientes = JSON.parse(localStorage.getItem("pacientes")) || [];
+      let consultas = JSON.parse(localStorage.getItem("consultas")) || [];
+
+      document.getElementById("listaPacientes").innerHTML = pacientes.map(p => `<li>${p.nome} - ${p.email}</li>`).join("");
+      document.getElementById("listaConsultas").innerHTML = consultas.filter(c => c.status==="Agendada").map(c => `<li>${c.psicologo} - ${c.data} ${c.hora}</li>`).join("");
+      document.getElementById("historicoConsultas").innerHTML = consultas.filter(c => c.status!=="Agendada").map(c => `<li>${c.psicologo} - ${c.data} ${c.hora} (${c.status})</li>`).join("");
+      document.getElementById("agendaDiaria").innerHTML = consultas.map(c => `<li>${c.data} ${c.hora} - ${c.psicologo} (${c.status})</li>`).join("");
+    }
+
+    atualizarListas();
+  </script>
+</body>
+</html>
